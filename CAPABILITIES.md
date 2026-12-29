@@ -1,4 +1,4 @@
-# HTTP 接口清单 · 0.4.0.dev2
+# HTTP 接口清单 · 0.5.0.dev1
 
 按固定的 [agent-wechat 合同](https://github.com/thisnick/agent-wechat/tree/06ecc2f2def6cee634e3f5df248ac4eb4d7bfb31) 统计。完整实现 13 项，部分实现 47 项，未支持 160 项。仅列合同内接口。部分实现包含受账号、消息类型、可用资料或本机设置限制的路径。路由存在不能证明可用。完整实现也不表示每个场景都做过实机验收。
 

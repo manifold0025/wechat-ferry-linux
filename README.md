@@ -2,9 +2,13 @@
 
 个人微信的本机 HTTP API 和 Python 客户端。支持基础消息收发、联系人与群查询、文件和图片发送。依赖已经登录的官方 Linux 微信，不使用 OCR。
 
-**闭源预览版 0.4.0.dev2 · 仅限本人非商业使用 · 不保证安全或账号稳定。** 本项目与腾讯无隶属关系。此仓库只提供说明、许可和二进制下载。Issues 已关闭。
+**闭源开发预览版 0.5.0.dev1 · 仅限本人非商业使用 · 不保证安全或账号稳定。** 本项目与腾讯无隶属关系。此仓库只提供说明、许可和二进制下载。Issues 已关闭。
 
-[下载预览版和 SHA-256 校验表](https://github.com/manifold0025/wechat-ferry-linux/releases/tag/v0.4.0-dev.2) · [220 项接口清单](CAPABILITIES.md) · [个人使用许可](LICENSE.txt) · [第三方声明](THIRD_PARTY_NOTICES.txt)
+[下载预览版和 SHA-256 校验表](https://github.com/manifold0025/wechat-ferry-linux/releases/tag/v0.5.0.dev1) · [220 项接口清单](CAPABILITIES.md) · [个人使用许可](LICENSE.txt) · [第三方声明](THIRD_PARTY_NOTICES.txt)
+
+## 本版变化
+
+合并 TAIO 的发送队列、旧文本接口回执与兼容改动，以及独立开发版本的启动超时、资源清理和重复附加防护。接收查询遇到可恢复的存储错误会重试；账号变化会停止接收。版本号不表示全部功能完成。
 
 ## 使用前须知
 
@@ -43,13 +47,14 @@
 ```bash
 sha256sum -c SHA256SUMS
 python3.14 -m venv .venv
-.venv/bin/python -m pip install ./wechat_ferry_linux-0.4.0.dev2-cp314-cp314-linux_x86_64.whl
+.venv/bin/python -m pip install ./wechat_ferry_linux-0.5.0.dev1-cp314-cp314-linux_x86_64.whl
 .venv/bin/python -m pip check
 .venv/bin/wcf-linux check /opt/wechat/wechat
 .venv/bin/wcf-linux capabilities
+.venv/bin/wcf-linux preflight /opt/wechat/wechat
 ```
 
-`check` 只核对程序文件，`capabilities` 打印能力清单。两者都不连接正在运行的微信。
+`check` 只核对程序文件，`capabilities` 打印能力清单，`preflight` 执行只读预检。这些命令不会附加微信。预检通过不能证明已登录、账号安全或长期稳定。
 
 ## 启动
 
@@ -74,8 +79,10 @@ with AgentWechat(token_file=".state/api-token") as api:
 PY
 ```
 
-按 Ctrl+C 正常退出。若客户端崩溃、失联或仍有操作未结束，请先核对发送结果。残留连接时可能需要重启官方客户端。卸载可使用 `.venv/bin/python -m pip uninstall wechat-ferry-linux`。自行决定是否保留私有数据目录。
+本版不支持在同一个真实客户端进程上反复热卸载和重新附加。停止桥接时先停止新任务并排空工作；无法确认清理时保留标记并拒绝重挂。更换版本前先保存工作并正常退出官方客户端，待桥接退出后再启动新版本。强杀桥接后的真实客户端恢复尚未验证。若客户端崩溃、失联或仍有操作未结束，请先核对发送结果，避免重复发送。卸载可使用 `.venv/bin/python -m pip uninstall wechat-ferry-linux`。自行决定是否保留私有数据目录。
 
 ## 验证范围
 
 源项目曾对文件传输助手做过文本收发、文件发送与回读、图片记录核验。这些是有限的历史实机记录。此预览包在新虚拟环境完成安装、依赖检查、客户端文件校验和离线测试，尚未完成新安装包的真实账号收发验收。没有对全部接口进行实机验证。
+
+本版离线结果：源码 427 通过、1 跳过；编译原生夹具 36 通过；全新虚拟环境安装后的发行包 366 通过、1 跳过，51 项需要测试专用配置的用例不适用于公开包；TAIO HTTP/SSE 消费端联调 8 通过，启动与配置回归 75 通过。公开包禁止自定义客户端配置，私有夹具不作为附件发布。
