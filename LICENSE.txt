@@ -1,4 +1,4 @@
-WeChat Ferry Linux 0.4.0.dev2
+WeChat Ferry Linux 0.5.1.dev2
 个人非商业使用许可 / Personal, non-commercial use only
 
 本项目为闭源软件。权利人仅授权自然人下载、安装并在自己控制的设备上，为本人合法使用的个人账号运行本项目。许可免费、非独占、不可转让。请勿将软件用于商业服务、代运营、批量营销、账号托管、未经同意收集他人信息或控制他人账号。

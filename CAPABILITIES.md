@@ -1,240 +1,242 @@
-# HTTP 接口清单 · 0.5.0.dev1
+# HTTP 接口清单 · 0.5.1.dev2
 
-按固定的 [agent-wechat 合同](https://github.com/thisnick/agent-wechat/tree/06ecc2f2def6cee634e3f5df248ac4eb4d7bfb31) 统计。完整实现 13 项，部分实现 47 项，未支持 160 项。仅列合同内接口。部分实现包含受账号、消息类型、可用资料或本机设置限制的路径。路由存在不能证明可用。完整实现也不表示每个场景都做过实机验收。
+按固定 agent-wechat 合同统计：220 项；完整实现 13、部分实现 49、未支持 158。保留 159 项目标尚未完成。
 
-参阅[功能边界](README.md#支持范围)和本机命令 `wcf-linux capabilities`。
+本版新增下载任务和文件内容接口仍属部分实现；未缓存附件原生自动下载尚未通过。TAIO 已有文件取回验证不代表通用原生下载完成。
+
+参阅 [功能边界](README.md#支持范围)。完整实现不代表每个场景都做过实机验收。
 
 ## 完整实现 · 13
 
 | 操作 | HTTP | 路径 | 限制 |
 | --- | --- | --- | --- |
-| `acknowledgeEvents` | POST | `/v1/accounts/{a}/consumers/{consumer}/ack` | — |
-| `forwardByKey` | GET | `/v1/accounts/{a}/forwards/by-idempotency-key` | — |
-| `getAccountSettings` | GET | `/v1/accounts/{a}/settings` | 仅限桥接本地设置 |
-| `getCapabilities` | GET | `/v1/accounts/{a}/capabilities` | — |
-| `getSend` | GET | `/v1/accounts/{a}/sends/{id}` | — |
-| `getSendByKey` | GET | `/v1/accounts/{a}/sends/by-idempotency-key` | — |
-| `health` | GET | `/health` | — |
-| `issueToken` | POST | `/v1/tokens` | — |
-| `listTokens` | GET | `/v1/tokens` | — |
-| `releaseUpload` | DELETE | `/v1/accounts/{a}/uploads/{id}` | — |
-| `revokeToken` | DELETE | `/v1/tokens/{id}` | — |
-| `updateAccountSettings` | PATCH | `/v1/accounts/{a}/settings` | 仅限桥接本地设置 |
-| `uploadSource` | POST | `/v1/accounts/{a}/uploads` | — |
+| `acknowledgeEvents` | POST | `/v1/accounts/{a}/consumers/{consumer}/ack` | Durable monotonic per-consumer cursor in the bridge SQLite store; never marks WeChat messages read |
+| `forwardByKey` | GET | `/v1/accounts/{a}/forwards/by-idempotency-key` | Persisted forwarding operation lookup by original idempotency key |
+| `getAccountSettings` | GET | `/v1/accounts/{a}/settings` | Bridge-owned persisted hub auto-download policy; never read from or written to an official WeChat profile |
+| `getCapabilities` | GET | `/v1/accounts/{a}/capabilities` | Explicit per-operation implementation status |
+| `getSend` | GET | `/v1/accounts/{a}/sends/{id}` | Persisted send operation |
+| `getSendByKey` | GET | `/v1/accounts/{a}/sends/by-idempotency-key` | Persisted idempotency-key lookup |
+| `health` | GET | `/health` | Process health; no login claim |
+| `issueToken` | POST | `/v1/tokens` | Issue scoped API tokens with CSPRNG secrets, salted HMAC-SHA-256 storage, and strict validation |
+| `listTokens` | GET | `/v1/tokens` | Private persistent SQLite token metadata listing without secrets |
+| `releaseUpload` | DELETE | `/v1/accounts/{a}/uploads/{id}` | Idempotent upload release; durable ownership prevents deleting in-use files |
+| `revokeToken` | DELETE | `/v1/tokens/{id}` | Idempotent persistent token revocation |
+| `updateAccountSettings` | PATCH | `/v1/accounts/{a}/settings` | Replace bridge-owned hub auto-download policy persisted in private SQLite (0–536870912 bytes); does not change WeChat server-side profile or client settings |
+| `uploadSource` | POST | `/v1/accounts/{a}/uploads` | Stream one file into private persistent source storage |
 
-## 部分实现 · 47
-
-| 操作 | HTTP | 路径 | 限制 |
-| --- | --- | --- | --- |
-| `cancelAccountOperation` | DELETE | `/v1/accounts/{a}/account-operations/{id}` | — |
-| `cancelJob` | POST | `/v1/accounts/{a}/jobs/{id}/cancel` | — |
-| `cancelMediaJob` | POST | `/v1/accounts/{a}/media-jobs/{id}/cancel` | — |
-| `cancelMessageDownload` | DELETE | `/v1/accounts/{a}/downloads/{id}` | 非通用媒体下载 |
-| `cancelOperation` | DELETE | `/v1/accounts/{a}/operations/{id}` | — |
-| `cancelSend` | POST | `/v1/accounts/{a}/sends/{id}/cancel` | — |
-| `createMessageDownload` | POST | `/v1/accounts/{a}/downloads` | 非通用媒体下载 |
-| `createSend` | POST | `/v1/accounts/{a}/sends` | — |
-| `forwardMessages` | POST | `/v1/accounts/{a}/forwards` | — |
-| `getAccount` | GET | `/v1/accounts/{a}` | — |
-| `getAccountOperation` | GET | `/v1/accounts/{a}/account-operations/{id}` | — |
-| `getAccountSchema` | GET | `/v1/accounts/{a}/schema` | — |
-| `getContact` | GET | `/v1/accounts/{a}/contacts/{id}` | — |
-| `getGroup` | GET | `/v1/accounts/{a}/groups/{id}` | — |
-| `getGroupMember` | GET | `/v1/accounts/{a}/groups/{id}/members/{username}` | — |
-| `getJob` | GET | `/v1/accounts/{a}/jobs/{id}` | — |
-| `getMediaAsset` | GET | `/v1/accounts/{a}/media/{id}` | — |
-| `getMediaJob` | GET | `/v1/accounts/{a}/media-jobs/{id}` | — |
-| `getMessage` | GET | `/v1/accounts/{a}/messages/{id}` | — |
-| `getMessageDownload` | GET | `/v1/accounts/{a}/downloads/{id}` | 非通用媒体下载 |
-| `getMessageDownloadContent` | GET | `/v1/accounts/{a}/downloads/{id}/content` | 非通用媒体下载 |
-| `getOperation` | GET | `/v1/accounts/{a}/operations/{id}` | — |
-| `getStatus` | GET | `/v1/status` | — |
-| `getThread` | GET | `/v1/accounts/{a}/threads/{id}` | — |
-| `listAccounts` | GET | `/v1/accounts` | — |
-| `listContacts` | GET | `/v1/accounts/{a}/contacts` | — |
-| `listEvents` | GET | `/v1/accounts/{a}/events` | — |
-| `listGroupMembers` | GET | `/v1/accounts/{a}/groups/{room}/members` | — |
-| `listGroups` | GET | `/v1/accounts/{a}/groups` | — |
-| `listMessageMedia` | GET | `/v1/accounts/{a}/messages/{id}/media` | — |
-| `listThreadMessages` | GET | `/v1/accounts/{a}/threads/{thread}/messages` | — |
-| `listThreads` | GET | `/v1/accounts/{a}/threads` | — |
-| `lookupContacts` | POST | `/v1/accounts/{a}/contacts/lookup` | — |
-| `lookupMedia` | POST | `/v1/accounts/{a}/media/lookup` | — |
-| `previewMessageDownload` | POST | `/v1/accounts/{a}/downloads/preview` | 非通用媒体下载 |
-| `recallMessage` | POST | `/v1/accounts/{a}/messages/{id}/recall` | 当前版本默认禁用 |
-| `recallMessages` | POST | `/v1/accounts/{a}/messages/recall` | 当前版本默认禁用 |
-| `refreshContact` | POST | `/v1/accounts/{a}/contacts/{id}/refresh` | — |
-| `retryJob` | POST | `/v1/accounts/{a}/jobs/{id}/retry` | — |
-| `retryJobCompletedUpload` | POST | `/v1/accounts/{a}/jobs/{id}/retry-completed-upload` | — |
-| `retryMediaJob` | POST | `/v1/accounts/{a}/media-jobs/{id}/retry` | — |
-| `retryMediaJobCompletedUpload` | POST | `/v1/accounts/{a}/media-jobs/{id}/retry-completed-upload` | — |
-| `searchMessages` | GET | `/v1/accounts/{a}/messages` | — |
-| `shutdownDaemon` | POST | `/v1/daemon/shutdown` | — |
-| `streamEvents` | GET | `/v1/accounts/{a}/events/stream` | — |
-| `syncContacts` | POST | `/v1/accounts/{a}/contact-sync` | — |
-| `syncGroups` | POST | `/v1/accounts/{a}/group-sync` | — |
-
-## 未支持 · 160
+## 部分实现 · 49
 
 | 操作 | HTTP | 路径 | 限制 |
 | --- | --- | --- | --- |
-| `acceptContactRequest` | POST | `/v1/accounts/{a}/contact-requests/{id}/accept` | — |
-| `acceptTransfer` | POST | `/v1/accounts/{a}/messages/{id}/transfer/accept` | — |
-| `addCustomSticker` | POST | `/v1/accounts/{a}/custom-stickers` | — |
-| `addFavorite` | POST | `/v1/accounts/{a}/favorites` | — |
-| `addGroupAdministrator` | PUT | `/v1/accounts/{a}/groups/{id}/administrators/{username}` | — |
-| `addGroupMembers` | POST | `/v1/accounts/{a}/groups/{room}/members` | — |
-| `addMessageReminder` | POST | `/v1/accounts/{a}/message-reminders` | — |
-| `addStickerPack` | PUT | `/v1/accounts/{a}/sticker-packs/{id}/membership` | — |
-| `clearGroupAnnouncement` | DELETE | `/v1/accounts/{a}/groups/{id}/announcement` | — |
-| `clearMessageTranslation` | DELETE | `/v1/accounts/{a}/messages/{id}/translation` | — |
-| `clearOwnTextStatus` | DELETE | `/v1/accounts/{a}/profile/status` | — |
-| `clickOfficialAccountMenu` | POST | `/v1/accounts/{a}/official-accounts/{id}/menu-clicks` | — |
-| `commentMoment` | POST | `/v1/accounts/{a}/moments/{id}/comments` | — |
-| `connect` | POST | `/v1/accounts/{a}/connect` | — |
-| `contactLabels` | GET | `/v1/accounts/{a}/contact-labels` | — |
-| `contactMutationByKey` | GET | `/v1/accounts/{a}/contact-mutations/by-idempotency-key` | — |
-| `contactRemarkImage` | GET | `/v1/accounts/{a}/contacts/{id}/remark-image` | — |
-| `contactRequest` | GET | `/v1/accounts/{a}/contact-requests/{id}` | — |
-| `contactRequests` | GET | `/v1/accounts/{a}/contact-requests` | — |
-| `createAccount` | POST | `/v1/accounts` | — |
-| `createCallSocketTicket` | POST | `/v1/accounts/{a}/calls/tickets` | — |
-| `createContactLabel` | POST | `/v1/accounts/{a}/contact-labels` | — |
-| `createGroup` | POST | `/v1/accounts/{a}/groups` | — |
-| `createMediaTicket` | POST | `/v1/accounts/{a}/media-tickets` | — |
-| `createStickerPreparation` | POST | `/v1/accounts/{a}/sticker-preparations` | — |
-| `deleteContactLabel` | DELETE | `/v1/accounts/{a}/contact-labels/{id}` | — |
-| `deleteContactRequest` | DELETE | `/v1/accounts/{a}/contact-requests/{id}` | — |
-| `deleteFavorite` | DELETE | `/v1/accounts/{a}/favorites/{id}` | — |
-| `deleteFavoriteTag` | DELETE | `/v1/accounts/{a}/favorite-tags/{id}` | — |
-| `deleteMoment` | DELETE | `/v1/accounts/{a}/moments/{id}` | — |
-| `deleteMomentComment` | DELETE | `/v1/accounts/{a}/moments/{id}/comments/{comment}` | — |
-| `disconnect` | POST | `/v1/accounts/{a}/disconnect` | — |
-| `disconnectAuth` | POST | `/v1/accounts/{a}/auth/disconnect` | — |
-| `downloadSticker` | POST | `/v1/accounts/{a}/sticker-downloads` | — |
-| `favorite` | GET | `/v1/accounts/{a}/favorites/{id}` | — |
-| `favorites` | GET | `/v1/accounts/{a}/favorites` | — |
-| `favoriteTags` | GET | `/v1/accounts/{a}/favorite-tags` | — |
-| `followOfficialAccount` | POST | `/v1/accounts/{a}/official-accounts` | — |
-| `forgetCredentials` | POST | `/v1/accounts/{a}/forget-credentials` | — |
-| `getAccountOperationQr` | GET | `/v1/accounts/{a}/account-operations/{id}/qr` | — |
-| `getAccountStorage` | GET | `/v1/accounts/{a}/storage` | — |
-| `getAvatar` | GET | `/v1/accounts/{a}/avatars/{id}` | — |
-| `getCurrentCall` | GET | `/v1/accounts/{a}/calls/current` | — |
-| `getCustomSticker` | GET | `/v1/accounts/{a}/custom-stickers/{id}` | — |
-| `getFavoriteArticle` | GET | `/v1/accounts/{a}/favorites/{id}/article` | — |
-| `getFavoriteChannelsMedia` | GET | `/v1/accounts/{a}/favorites/{id}/channels/content` | — |
-| `getGroupQrCode` | GET | `/v1/accounts/{a}/groups/{id}/qr-code` | — |
-| `getMediaContent` | GET | `/v1/accounts/{a}/media/{id}/content` | — |
-| `getMessageArticle` | GET | `/v1/accounts/{a}/messages/{id}/article` | — |
-| `getMessageCardAvatar` | GET | `/v1/accounts/{a}/messages/{id}/card-avatar` | — |
-| `getMessageImage` | GET | `/v1/accounts/{a}/messages/{id}/image` | — |
-| `getMiniProgram` | GET | `/v1/accounts/{a}/mini-programs/{app}` | — |
-| `getMiniProgramPackage` | GET | `/v1/accounts/{a}/mini-programs/{app}/packages/{version}/{package}` | — |
-| `getMoment` | GET | `/v1/accounts/{a}/moments/{id}` | — |
-| `getMomentArticle` | GET | `/v1/accounts/{a}/moments/{id}/article` | — |
-| `getMomentMedia` | GET | `/v1/accounts/{a}/moments/{id}/media/{index}/content` | — |
-| `getOfficialAccount` | GET | `/v1/accounts/{a}/official-accounts/{id}` | — |
-| `getOperationQr` | GET | `/v1/accounts/{a}/operations/{id}/qr` | — |
-| `getRedPacket` | GET | `/v1/accounts/{a}/messages/{id}/red-packet` | — |
-| `getStickerPreparation` | GET | `/v1/accounts/{a}/sticker-preparations/{id}` | — |
-| `leaveGroup` | POST | `/v1/accounts/{a}/groups/{id}/leave` | — |
-| `likeMoment` | PUT | `/v1/accounts/{a}/moments/{id}/like` | — |
-| `listChatHistoryItemMedia` | GET | `/v1/accounts/{a}/messages/{id}/items/{item}/media` | — |
-| `listCustomStickers` | GET | `/v1/accounts/{a}/custom-stickers` | — |
-| `listFavoriteItemMedia` | GET | `/v1/accounts/{a}/favorites/{id}/items/{dataId}/media` | — |
-| `listGroupPins` | GET | `/v1/accounts/{a}/groups/{id}/pins` | — |
-| `listMomentNotices` | GET | `/v1/accounts/{a}/moment-notices` | — |
-| `listMoments` | GET | `/v1/accounts/{a}/moments` | — |
-| `listOfficialAccounts` | GET | `/v1/accounts/{a}/official-accounts` | — |
-| `login` | POST | `/v1/accounts/{a}/auth/login` | — |
-| `logout` | POST | `/v1/accounts/{a}/logout` | — |
-| `logoutLocal` | POST | `/v1/accounts/{a}/auth/logout-local` | — |
-| `lookupGroup` | GET | `/v1/accounts/{a}/groups/{room}/lookup` | — |
-| `markMomentNoticesRead` | POST | `/v1/accounts/{a}/moment-notices/read` | — |
-| `markMomentsRead` | POST | `/v1/accounts/{a}/moments/read` | — |
-| `markThreadRead` | POST | `/v1/accounts/{a}/threads/{thread}/read-state` | — |
-| `markThreadUnread` | PUT | `/v1/accounts/{a}/threads/{thread}/unread-mark` | — |
-| `messageReminders` | GET | `/v1/accounts/{a}/message-reminders` | — |
-| `momentsStatus` | GET | `/v1/accounts/{a}/moments/status` | — |
-| `moveCustomSticker` | PATCH | `/v1/accounts/{a}/custom-stickers/{id}` | — |
-| `officialAccountMenu` | GET | `/v1/accounts/{a}/official-accounts/{id}/menu` | — |
-| `officialAccountNotices` | GET | `/v1/accounts/{a}/official-accounts/{id}/notices` | — |
-| `officialAccountsFeed` | GET | `/v1/accounts/{a}/official-accounts/feed` | — |
-| `openCallControlSocket` | GET | `/v1/accounts/{a}/calls/socket` | — |
-| `openCallMediaSocket` | GET | `/v1/accounts/{a}/calls/{call}/media` | — |
-| `openRedPacket` | POST | `/v1/accounts/{a}/messages/{id}/red-packet/open` | — |
-| `ownAvatar` | GET | `/v1/accounts/{a}/profile/avatar` | — |
-| `ownCover` | GET | `/v1/accounts/{a}/profile/cover` | — |
-| `ownProfile` | GET | `/v1/accounts/{a}/profile` | — |
-| `ownQrCode` | GET | `/v1/accounts/{a}/profile/qr-code` | — |
-| `ownTextStatus` | GET | `/v1/accounts/{a}/profile/status` | — |
-| `pendingTransfers` | GET | `/v1/accounts/{a}/transfers` | — |
-| `pinGroupMessage` | POST | `/v1/accounts/{a}/groups/{id}/pins` | — |
-| `postMoment` | POST | `/v1/accounts/{a}/moments` | — |
-| `prepareOfficialProfile` | POST | `/v1/profiles/official` | — |
-| `recoverProjection` | POST | `/v1/accounts/{a}/projection/recover` | — |
-| `refreshAvatar` | POST | `/v1/accounts/{a}/avatars/{id}/refresh` | — |
-| `refreshContactLabels` | POST | `/v1/accounts/{a}/contact-labels/refresh` | — |
-| `refreshGroup` | POST | `/v1/accounts/{a}/groups/{id}/refresh` | — |
-| `refreshGroupMembers` | POST | `/v1/accounts/{a}/groups/{id}/members/refresh` | — |
-| `refreshOfficialAccount` | POST | `/v1/accounts/{a}/official-accounts/{id}/refresh` | — |
-| `refuseTransfer` | POST | `/v1/accounts/{a}/messages/{id}/transfer/refuse` | — |
-| `removeAccount` | DELETE | `/v1/accounts/{a}` | — |
-| `removeContact` | DELETE | `/v1/accounts/{a}/contacts/{id}` | — |
-| `removeContactRemarkImage` | DELETE | `/v1/accounts/{a}/contacts/{id}/remark-image` | — |
-| `removeCustomSticker` | DELETE | `/v1/accounts/{a}/custom-stickers/{id}` | — |
-| `removeGroupAdministrator` | DELETE | `/v1/accounts/{a}/groups/{id}/administrators/{username}` | — |
-| `removeGroupMembers` | DELETE | `/v1/accounts/{a}/groups/{room}/members` | — |
-| `removeMessageReminder` | DELETE | `/v1/accounts/{a}/message-reminders/{id}` | — |
-| `removeStickerPack` | DELETE | `/v1/accounts/{a}/sticker-packs/{id}/membership` | — |
-| `renameContactLabel` | PATCH | `/v1/accounts/{a}/contact-labels/{id}` | — |
-| `renameFavoriteTag` | PATCH | `/v1/accounts/{a}/favorite-tags/{id}` | — |
-| `repairMediaWriteback` | POST | `/v1/accounts/{a}/media-writeback/repair` | — |
-| `resetOwnQrCode` | POST | `/v1/accounts/{a}/profile/qr-code/reset` | — |
-| `searchContacts` | POST | `/v1/accounts/{a}/search/contacts` | — |
-| `searchOfficialAccounts` | POST | `/v1/accounts/{a}/official-accounts/search` | — |
-| `sendContactRequest` | POST | `/v1/accounts/{a}/contact-requests` | — |
-| `setContactRemarkImage` | PUT | `/v1/accounts/{a}/contacts/{id}/remark-image` | — |
-| `setFavoriteNote` | PUT | `/v1/accounts/{a}/favorites/{id}/note` | — |
-| `setGroupAnnouncement` | PUT | `/v1/accounts/{a}/groups/{id}/announcement` | — |
-| `setGroupJoinApproval` | PUT | `/v1/accounts/{a}/groups/{id}/join-approval` | — |
-| `setMyGroupName` | PUT | `/v1/accounts/{a}/groups/{id}/my-name` | — |
-| `setOfficialAccountStarred` | PUT | `/v1/accounts/{a}/official-accounts/{id}/star` | — |
-| `setOwnTextStatus` | PUT | `/v1/accounts/{a}/profile/status` | — |
-| `setThreadFold` | PUT | `/v1/accounts/{a}/threads/{id}/fold` | — |
-| `setThreadNotifications` | PUT | `/v1/accounts/{a}/threads/{id}/notifications` | — |
-| `setThreadPin` | PUT | `/v1/accounts/{a}/threads/{id}/pin` | — |
-| `setThreadTyping` | PUT | `/v1/accounts/{a}/threads/{id}/typing` | — |
-| `startChatHistoryItemMediaTransfer` | POST | `/v1/accounts/{a}/messages/{id}/items/{item}/media-transfers` | — |
-| `startFavoriteItemMediaTransfer` | POST | `/v1/accounts/{a}/favorites/{id}/items/{dataId}/media-transfers` | — |
-| `startMediaTransfer` | POST | `/v1/accounts/{a}/messages/{id}/media-transfers` | — |
-| `stickerCollections` | GET | `/v1/accounts/{a}/sticker-collections` | — |
-| `stickerPack` | GET | `/v1/accounts/{a}/sticker-packs/{id}` | — |
-| `stickerPackItem` | GET | `/v1/accounts/{a}/sticker-packs/{id}/stickers/{stickerId}` | — |
-| `stickerPackItems` | GET | `/v1/accounts/{a}/sticker-packs/{id}/stickers` | — |
-| `stickerPacks` | GET | `/v1/accounts/{a}/sticker-packs` | — |
-| `sync` | POST | `/v1/accounts/{a}/sync` | — |
-| `syncStickers` | POST | `/v1/accounts/{a}/sticker-syncs` | — |
-| `textStatusIcons` | GET | `/v1/accounts/{a}/profile/status/icons` | — |
-| `transcribeMessage` | POST | `/v1/accounts/{a}/messages/{id}/transcript` | — |
-| `translateMessage` | POST | `/v1/accounts/{a}/messages/{id}/translation` | — |
-| `unfollowOfficialAccount` | DELETE | `/v1/accounts/{a}/official-accounts/{id}` | — |
-| `unlikeMoment` | DELETE | `/v1/accounts/{a}/moments/{id}/like` | — |
-| `unpinGroupMessage` | DELETE | `/v1/accounts/{a}/groups/{id}/pins/{pin}` | — |
-| `unsafeMessageRaw` | GET | `/v1/accounts/{a}/unsafe/messages/{id}/raw` | — |
-| `unsafeProjectMessage` | POST | `/v1/accounts/{a}/unsafe/projections/messages` | — |
-| `unsafePushAck` | POST | `/v1/accounts/{a}/unsafe/pushes/{id}/ack` | — |
-| `unsafePushesList` | GET | `/v1/accounts/{a}/unsafe/pushes` | — |
-| `unsafePushesStream` | GET | `/v1/accounts/{a}/unsafe/pushes/stream` | — |
-| `unsafePushGet` | GET | `/v1/accounts/{a}/unsafe/pushes/{id}` | — |
-| `unsafeRpc` | POST | `/v1/accounts/{a}/unsafe/rpc` | — |
-| `unsafeUndoProjection` | DELETE | `/v1/accounts/{a}/unsafe/projections/{id}` | — |
-| `updateAccount` | PATCH | `/v1/accounts/{a}` | — |
-| `updateContact` | PATCH | `/v1/accounts/{a}/contacts/{id}` | — |
-| `updateFavoriteTags` | PATCH | `/v1/accounts/{a}/favorites/{id}` | — |
-| `updateGroup` | PATCH | `/v1/accounts/{a}/groups/{id}` | — |
-| `updateMoment` | PATCH | `/v1/accounts/{a}/moments/{id}` | — |
-| `updateOwnAvatar` | PUT | `/v1/accounts/{a}/profile/avatar` | — |
-| `updateOwnCover` | PUT | `/v1/accounts/{a}/profile/cover` | — |
-| `updateOwnProfile` | PATCH | `/v1/accounts/{a}/profile` | — |
+| `cancelAccountOperation` | DELETE | `/v1/accounts/{a}/account-operations/{id}` | Pre-dispatch cancellation for supported bridge operations; in-flight native calls cannot be cancelled |
+| `cancelJob` | POST | `/v1/accounts/{a}/jobs/{id}/cancel` | Alias for pre-submission file/image-send cancellation |
+| `cancelMediaJob` | POST | `/v1/accounts/{a}/media-jobs/{id}/cancel` | Idempotent cancellation before native submission; cannot revoke in-flight sends |
+| `cancelMessageDownload` | DELETE | `/v1/accounts/{a}/downloads/{id}` | Release an export bundle's content and mark it cancelled |
+| `cancelOperation` | DELETE | `/v1/accounts/{a}/operations/{id}` | Only queued send/forwarding operations |
+| `cancelSend` | POST | `/v1/accounts/{a}/sends/{id}/cancel` | Only before native dispatch begins |
+| `createMessageDownload` | POST | `/v1/accounts/{a}/downloads` | Ephemeral text/ZIP export bundle with optional injected media bytes; default media downloads are reported skipped |
+| `createSend` | POST | `/v1/accounts/{a}/sends` | Text, staged files and JPEG/PNG with optional original metadata verification; no delivery confirmation |
+| `forwardMessages` | POST | `/v1/accounts/{a}/forwards` | Separate forwarding of plain text, client-exported image and file XML plus an optional trailing text note; combine mode remains unsupported |
+| `getAccount` | GET | `/v1/accounts/{a}` | Current native account identity plus truthful connection, authentication and polling transport fields |
+| `getAccountOperation` | GET | `/v1/accounts/{a}/account-operations/{id}` | Persisted bridge account operations including recalls; sign-in, metadata refresh and relationship mutations unavailable |
+| `getAccountSchema` | GET | `/v1/accounts/{a}/schema` | Pinned contract metadata and Linux capabilities |
+| `getContact` | GET | `/v1/accounts/{a}/contacts/{id}` | Bridge profile or live native username lookup; relationship privacy flags unavailable |
+| `getGroup` | GET | `/v1/accounts/{a}/groups/{id}` | Native contact lookup projected into NativeGroup; owner/admin/announcement/join-approval/membership fields unavailable and returned as null |
+| `getGroupMember` | GET | `/v1/accounts/{a}/groups/{id}/members/{username}` | Lookup in the client-saved member list; absent rows remain unconfirmed |
+| `getJob` | GET | `/v1/accounts/{a}/jobs/{id}` | Alias for persisted file/image-send jobs |
+| `getMediaAsset` | GET | `/v1/accounts/{a}/media/{id}` | Client-exported message media metadata; bytes are explicitly unavailable |
+| `getMediaContent` | GET | `/v1/accounts/{a}/media/{id}/content` | Verified file bytes with ETag and single byte ranges; tickets/previews unsupported |
+| `getMediaJob` | GET | `/v1/accounts/{a}/media-jobs/{id}` | Persisted native file/image-send jobs; transfer byte progress unavailable |
+| `getMessage` | GET | `/v1/accounts/{a}/messages/{id}` | Cached or exact native message read with bridge-saved translation projection; unavailable rich fields stay absent |
+| `getMessageDownload` | GET | `/v1/accounts/{a}/downloads/{id}` | Ephemeral export bundle status, progress and resolved items |
+| `getMessageDownloadContent` | GET | `/v1/accounts/{a}/downloads/{id}/content` | Stream ready single-file or ZIP export content held in bridge memory |
+| `getOperation` | GET | `/v1/accounts/{a}/operations/{id}` | This bridge's send and forwarding operations |
+| `getStatus` | GET | `/v1/status` | NativeStatus identity/state overlay persisted per data directory |
+| `getThread` | GET | `/v1/accounts/{a}/threads/{id}` | Native contact lookup plus observed messages; read/fold/mute/pin state unavailable |
+| `listAccounts` | GET | `/v1/accounts` | One already logged-in official client |
+| `listContacts` | GET | `/v1/accounts/{a}/contacts` | Native contact search persisted in the bridge profile; relationship/privacy flags and WeChat label sync unavailable |
+| `listEvents` | GET | `/v1/accounts/{a}/events` | Durable SQLite message/send/operation events; JSON page and SSE; thread/group update kinds not emitted |
+| `listGroupMembers` | GET | `/v1/accounts/{a}/groups/{room}/members` | Client-saved member list via confirmed native get_group_members; alias/server confirmation unavailable |
+| `listGroups` | GET | `/v1/accounts/{a}/groups` | Persisted group catalog from bounded native group search, with snapshot pagination and search; administrative/announcement/join-approval fields stay null |
+| `listMessageMedia` | GET | `/v1/accounts/{a}/messages/{id}/media` | Stored message media metadata with autoDownloadAllowed policy; attachment bytes remain unavailable |
+| `listThreadMessages` | GET | `/v1/accounts/{a}/threads/{thread}/messages` | Bounded native list/search for one chat with query-bound snapshot pagination; media bytes unavailable |
+| `listThreads` | GET | `/v1/accounts/{a}/threads` | Native recent-chat contact search projection, snapshot pagination and local filters; read/fold/mute/pin state unavailable |
+| `lookupContacts` | POST | `/v1/accounts/{a}/contacts/lookup` | Live native username lookup for one or two IDs without saving; native profile fields are limited |
+| `lookupMedia` | POST | `/v1/accounts/{a}/media/lookup` | Message media metadata lookup without downloads |
+| `previewMessageDownload` | POST | `/v1/accounts/{a}/downloads/preview` | Bridge-rendered message download preview; media bytes require an injected media resolver |
+| `recallMessage` | POST | `/v1/accounts/{a}/messages/{id}/recall` | Persisted native recall with exact server ID, idempotency, late-result writeback and restart recovery; disabled by default when the client profile lists recall_message as a known live failure |
+| `recallMessages` | POST | `/v1/accounts/{a}/messages/recall` | Atomic prevalidation and per-message persisted native recall operations; disabled by default when the client profile lists recall_message as a known live failure |
+| `refreshContact` | POST | `/v1/accounts/{a}/contacts/{id}/refresh` | Asynchronous native username lookup persisted to the bridge profile |
+| `retryJob` | POST | `/v1/accounts/{a}/jobs/{id}/retry` | Alias for retrying a failed persisted send job |
+| `retryJobCompletedUpload` | POST | `/v1/accounts/{a}/jobs/{id}/retry-completed-upload` | Alias for retrying while reusing the retained staged upload |
+| `retryMediaJob` | POST | `/v1/accounts/{a}/media-jobs/{id}/retry` | Retry failed persisted send job from start while attempts < 3; staged upload must remain available |
+| `retryMediaJobCompletedUpload` | POST | `/v1/accounts/{a}/media-jobs/{id}/retry-completed-upload` | Retry failed send job reusing the retained staged upload; no separate WeChat-side upload handle exists |
+| `searchMessages` | GET | `/v1/accounts/{a}/messages` | Contract query validation and snapshot pagination over bounded native search/list plus cached messages; not a full profile database export |
+| `shutdownDaemon` | POST | `/v1/daemon/shutdown` | Owner-authenticated idempotent graceful drain with stale-identity protection; requires an injected real shutdown_callback and otherwise reports degraded instead of claiming process exit |
+| `startMediaTransfer` | POST | `/v1/accounts/{a}/messages/{id}/media-transfers` | Persistent verified native file download; image/video unsupported |
+| `streamEvents` | GET | `/v1/accounts/{a}/events/stream` | Durable SQLite event stream with Last-Event-ID resume, heartbeat and explicit gap error |
+| `syncContacts` | POST | `/v1/accounts/{a}/contact-sync` | Asynchronous native contact search persisted to the bridge profile; native search limit 50 |
+| `syncGroups` | POST | `/v1/accounts/{a}/group-sync` | Persisted background refresh of the observed group catalog via bounded native group search (max 50 per call); not a complete server sync |
+
+## 未支持 · 158
+
+| 操作 | HTTP | 路径 | 限制 |
+| --- | --- | --- | --- |
+| `acceptContactRequest` | POST | `/v1/accounts/{a}/contact-requests/{id}/accept` | No connected native implementation |
+| `acceptTransfer` | POST | `/v1/accounts/{a}/messages/{id}/transfer/accept` | No connected native implementation |
+| `addCustomSticker` | POST | `/v1/accounts/{a}/custom-stickers` | No connected native implementation |
+| `addFavorite` | POST | `/v1/accounts/{a}/favorites` | No connected native implementation |
+| `addGroupAdministrator` | PUT | `/v1/accounts/{a}/groups/{id}/administrators/{username}` | No connected native implementation |
+| `addGroupMembers` | POST | `/v1/accounts/{a}/groups/{room}/members` | No connected native implementation |
+| `addMessageReminder` | POST | `/v1/accounts/{a}/message-reminders` | No connected native implementation |
+| `addStickerPack` | PUT | `/v1/accounts/{a}/sticker-packs/{id}/membership` | No connected native implementation |
+| `clearGroupAnnouncement` | DELETE | `/v1/accounts/{a}/groups/{id}/announcement` | No connected native implementation |
+| `clearMessageTranslation` | DELETE | `/v1/accounts/{a}/messages/{id}/translation` | No connected native implementation |
+| `clearOwnTextStatus` | DELETE | `/v1/accounts/{a}/profile/status` | No connected native implementation |
+| `clickOfficialAccountMenu` | POST | `/v1/accounts/{a}/official-accounts/{id}/menu-clicks` | No connected native implementation |
+| `commentMoment` | POST | `/v1/accounts/{a}/moments/{id}/comments` | No connected native implementation |
+| `connect` | POST | `/v1/accounts/{a}/connect` | No connected native implementation |
+| `contactLabels` | GET | `/v1/accounts/{a}/contact-labels` | No connected native implementation |
+| `contactMutationByKey` | GET | `/v1/accounts/{a}/contact-mutations/by-idempotency-key` | No connected native implementation |
+| `contactRemarkImage` | GET | `/v1/accounts/{a}/contacts/{id}/remark-image` | No connected native implementation |
+| `contactRequest` | GET | `/v1/accounts/{a}/contact-requests/{id}` | No connected native implementation |
+| `contactRequests` | GET | `/v1/accounts/{a}/contact-requests` | No connected native implementation |
+| `createAccount` | POST | `/v1/accounts` | No connected native implementation |
+| `createCallSocketTicket` | POST | `/v1/accounts/{a}/calls/tickets` | No connected native implementation |
+| `createContactLabel` | POST | `/v1/accounts/{a}/contact-labels` | No connected native implementation |
+| `createGroup` | POST | `/v1/accounts/{a}/groups` | No connected native implementation |
+| `createMediaTicket` | POST | `/v1/accounts/{a}/media-tickets` | No connected native implementation |
+| `createStickerPreparation` | POST | `/v1/accounts/{a}/sticker-preparations` | No connected native implementation |
+| `deleteContactLabel` | DELETE | `/v1/accounts/{a}/contact-labels/{id}` | No connected native implementation |
+| `deleteContactRequest` | DELETE | `/v1/accounts/{a}/contact-requests/{id}` | No connected native implementation |
+| `deleteFavorite` | DELETE | `/v1/accounts/{a}/favorites/{id}` | No connected native implementation |
+| `deleteFavoriteTag` | DELETE | `/v1/accounts/{a}/favorite-tags/{id}` | No connected native implementation |
+| `deleteMoment` | DELETE | `/v1/accounts/{a}/moments/{id}` | No connected native implementation |
+| `deleteMomentComment` | DELETE | `/v1/accounts/{a}/moments/{id}/comments/{comment}` | No connected native implementation |
+| `disconnect` | POST | `/v1/accounts/{a}/disconnect` | No connected native implementation |
+| `disconnectAuth` | POST | `/v1/accounts/{a}/auth/disconnect` | No connected native implementation |
+| `downloadSticker` | POST | `/v1/accounts/{a}/sticker-downloads` | No connected native implementation |
+| `favorite` | GET | `/v1/accounts/{a}/favorites/{id}` | No connected native implementation |
+| `favoriteTags` | GET | `/v1/accounts/{a}/favorite-tags` | No connected native implementation |
+| `favorites` | GET | `/v1/accounts/{a}/favorites` | No connected native implementation |
+| `followOfficialAccount` | POST | `/v1/accounts/{a}/official-accounts` | No connected native implementation |
+| `forgetCredentials` | POST | `/v1/accounts/{a}/forget-credentials` | No connected native implementation |
+| `getAccountOperationQr` | GET | `/v1/accounts/{a}/account-operations/{id}/qr` | No connected native implementation |
+| `getAccountStorage` | GET | `/v1/accounts/{a}/storage` | No connected native implementation |
+| `getAvatar` | GET | `/v1/accounts/{a}/avatars/{id}` | No connected native implementation |
+| `getCurrentCall` | GET | `/v1/accounts/{a}/calls/current` | No connected native implementation |
+| `getCustomSticker` | GET | `/v1/accounts/{a}/custom-stickers/{id}` | No connected native implementation |
+| `getFavoriteArticle` | GET | `/v1/accounts/{a}/favorites/{id}/article` | No connected native implementation |
+| `getFavoriteChannelsMedia` | GET | `/v1/accounts/{a}/favorites/{id}/channels/content` | No connected native implementation |
+| `getGroupQrCode` | GET | `/v1/accounts/{a}/groups/{id}/qr-code` | No connected native implementation |
+| `getMessageArticle` | GET | `/v1/accounts/{a}/messages/{id}/article` | No connected native implementation |
+| `getMessageCardAvatar` | GET | `/v1/accounts/{a}/messages/{id}/card-avatar` | No connected native implementation |
+| `getMessageImage` | GET | `/v1/accounts/{a}/messages/{id}/image` | No connected native implementation |
+| `getMiniProgram` | GET | `/v1/accounts/{a}/mini-programs/{app}` | No connected native implementation |
+| `getMiniProgramPackage` | GET | `/v1/accounts/{a}/mini-programs/{app}/packages/{version}/{package}` | No connected native implementation |
+| `getMoment` | GET | `/v1/accounts/{a}/moments/{id}` | No connected native implementation |
+| `getMomentArticle` | GET | `/v1/accounts/{a}/moments/{id}/article` | No connected native implementation |
+| `getMomentMedia` | GET | `/v1/accounts/{a}/moments/{id}/media/{index}/content` | No connected native implementation |
+| `getOfficialAccount` | GET | `/v1/accounts/{a}/official-accounts/{id}` | No connected native implementation |
+| `getOperationQr` | GET | `/v1/accounts/{a}/operations/{id}/qr` | No connected native implementation |
+| `getRedPacket` | GET | `/v1/accounts/{a}/messages/{id}/red-packet` | No connected native implementation |
+| `getStickerPreparation` | GET | `/v1/accounts/{a}/sticker-preparations/{id}` | No connected native implementation |
+| `leaveGroup` | POST | `/v1/accounts/{a}/groups/{id}/leave` | No connected native implementation |
+| `likeMoment` | PUT | `/v1/accounts/{a}/moments/{id}/like` | No connected native implementation |
+| `listChatHistoryItemMedia` | GET | `/v1/accounts/{a}/messages/{id}/items/{item}/media` | No connected native implementation |
+| `listCustomStickers` | GET | `/v1/accounts/{a}/custom-stickers` | No connected native implementation |
+| `listFavoriteItemMedia` | GET | `/v1/accounts/{a}/favorites/{id}/items/{dataId}/media` | No connected native implementation |
+| `listGroupPins` | GET | `/v1/accounts/{a}/groups/{id}/pins` | No connected native implementation |
+| `listMomentNotices` | GET | `/v1/accounts/{a}/moment-notices` | No connected native implementation |
+| `listMoments` | GET | `/v1/accounts/{a}/moments` | No connected native implementation |
+| `listOfficialAccounts` | GET | `/v1/accounts/{a}/official-accounts` | No connected native implementation |
+| `login` | POST | `/v1/accounts/{a}/auth/login` | No connected native implementation |
+| `logout` | POST | `/v1/accounts/{a}/logout` | No connected native implementation |
+| `logoutLocal` | POST | `/v1/accounts/{a}/auth/logout-local` | No connected native implementation |
+| `lookupGroup` | GET | `/v1/accounts/{a}/groups/{room}/lookup` | No connected native implementation |
+| `markMomentNoticesRead` | POST | `/v1/accounts/{a}/moment-notices/read` | No connected native implementation |
+| `markMomentsRead` | POST | `/v1/accounts/{a}/moments/read` | No connected native implementation |
+| `markThreadRead` | POST | `/v1/accounts/{a}/threads/{thread}/read-state` | Gap: no confirmed native read-state mutation/version capability; valid requests return 501 without changing state |
+| `markThreadUnread` | PUT | `/v1/accounts/{a}/threads/{thread}/unread-mark` | Gap: no confirmed native unread mark and cross-device notification capability; valid requests return 501 without changing state |
+| `messageReminders` | GET | `/v1/accounts/{a}/message-reminders` | No connected native implementation |
+| `momentsStatus` | GET | `/v1/accounts/{a}/moments/status` | No connected native implementation |
+| `moveCustomSticker` | PATCH | `/v1/accounts/{a}/custom-stickers/{id}` | No connected native implementation |
+| `officialAccountMenu` | GET | `/v1/accounts/{a}/official-accounts/{id}/menu` | No connected native implementation |
+| `officialAccountNotices` | GET | `/v1/accounts/{a}/official-accounts/{id}/notices` | No connected native implementation |
+| `officialAccountsFeed` | GET | `/v1/accounts/{a}/official-accounts/feed` | No connected native implementation |
+| `openCallControlSocket` | GET | `/v1/accounts/{a}/calls/socket` | No connected native implementation |
+| `openCallMediaSocket` | GET | `/v1/accounts/{a}/calls/{call}/media` | No connected native implementation |
+| `openRedPacket` | POST | `/v1/accounts/{a}/messages/{id}/red-packet/open` | No connected native implementation |
+| `ownAvatar` | GET | `/v1/accounts/{a}/profile/avatar` | No connected native implementation |
+| `ownCover` | GET | `/v1/accounts/{a}/profile/cover` | No connected native implementation |
+| `ownProfile` | GET | `/v1/accounts/{a}/profile` | No connected native implementation |
+| `ownQrCode` | GET | `/v1/accounts/{a}/profile/qr-code` | No connected native implementation |
+| `ownTextStatus` | GET | `/v1/accounts/{a}/profile/status` | No connected native implementation |
+| `pendingTransfers` | GET | `/v1/accounts/{a}/transfers` | No connected native implementation |
+| `pinGroupMessage` | POST | `/v1/accounts/{a}/groups/{id}/pins` | No connected native implementation |
+| `postMoment` | POST | `/v1/accounts/{a}/moments` | No connected native implementation |
+| `prepareOfficialProfile` | POST | `/v1/profiles/official` | No connected native implementation |
+| `recoverProjection` | POST | `/v1/accounts/{a}/projection/recover` | No connected native implementation |
+| `refreshAvatar` | POST | `/v1/accounts/{a}/avatars/{id}/refresh` | No connected native implementation |
+| `refreshContactLabels` | POST | `/v1/accounts/{a}/contact-labels/refresh` | No connected native implementation |
+| `refreshGroup` | POST | `/v1/accounts/{a}/groups/{id}/refresh` | No connected native implementation |
+| `refreshGroupMembers` | POST | `/v1/accounts/{a}/groups/{id}/members/refresh` | No connected native implementation |
+| `refreshOfficialAccount` | POST | `/v1/accounts/{a}/official-accounts/{id}/refresh` | No connected native implementation |
+| `refuseTransfer` | POST | `/v1/accounts/{a}/messages/{id}/transfer/refuse` | No connected native implementation |
+| `removeAccount` | DELETE | `/v1/accounts/{a}` | No connected native implementation |
+| `removeContact` | DELETE | `/v1/accounts/{a}/contacts/{id}` | No connected native implementation |
+| `removeContactRemarkImage` | DELETE | `/v1/accounts/{a}/contacts/{id}/remark-image` | No connected native implementation |
+| `removeCustomSticker` | DELETE | `/v1/accounts/{a}/custom-stickers/{id}` | No connected native implementation |
+| `removeGroupAdministrator` | DELETE | `/v1/accounts/{a}/groups/{id}/administrators/{username}` | No connected native implementation |
+| `removeGroupMembers` | DELETE | `/v1/accounts/{a}/groups/{room}/members` | No connected native implementation |
+| `removeMessageReminder` | DELETE | `/v1/accounts/{a}/message-reminders/{id}` | No connected native implementation |
+| `removeStickerPack` | DELETE | `/v1/accounts/{a}/sticker-packs/{id}/membership` | No connected native implementation |
+| `renameContactLabel` | PATCH | `/v1/accounts/{a}/contact-labels/{id}` | No connected native implementation |
+| `renameFavoriteTag` | PATCH | `/v1/accounts/{a}/favorite-tags/{id}` | No connected native implementation |
+| `repairMediaWriteback` | POST | `/v1/accounts/{a}/media-writeback/repair` | No connected native implementation |
+| `resetOwnQrCode` | POST | `/v1/accounts/{a}/profile/qr-code/reset` | No connected native implementation |
+| `searchContacts` | POST | `/v1/accounts/{a}/search/contacts` | No connected native implementation |
+| `searchOfficialAccounts` | POST | `/v1/accounts/{a}/official-accounts/search` | No connected native implementation |
+| `sendContactRequest` | POST | `/v1/accounts/{a}/contact-requests` | No connected native implementation |
+| `setContactRemarkImage` | PUT | `/v1/accounts/{a}/contacts/{id}/remark-image` | No connected native implementation |
+| `setFavoriteNote` | PUT | `/v1/accounts/{a}/favorites/{id}/note` | No connected native implementation |
+| `setGroupAnnouncement` | PUT | `/v1/accounts/{a}/groups/{id}/announcement` | No connected native implementation |
+| `setGroupJoinApproval` | PUT | `/v1/accounts/{a}/groups/{id}/join-approval` | No connected native implementation |
+| `setMyGroupName` | PUT | `/v1/accounts/{a}/groups/{id}/my-name` | No connected native implementation |
+| `setOfficialAccountStarred` | PUT | `/v1/accounts/{a}/official-accounts/{id}/star` | No connected native implementation |
+| `setOwnTextStatus` | PUT | `/v1/accounts/{a}/profile/status` | No connected native implementation |
+| `setThreadFold` | PUT | `/v1/accounts/{a}/threads/{id}/fold` | Gap: no confirmed native fold/minimized-group write capability; valid requests return 501 without changing state |
+| `setThreadNotifications` | PUT | `/v1/accounts/{a}/threads/{id}/notifications` | Gap: no confirmed native chat mute/unmute write capability; valid requests return 501 without changing state |
+| `setThreadPin` | PUT | `/v1/accounts/{a}/threads/{id}/pin` | Gap: no confirmed native chat pin/unpin write capability; valid requests return 501 without changing state |
+| `setThreadTyping` | PUT | `/v1/accounts/{a}/threads/{id}/typing` | Gap: typing/recording indicators require a confirmed native push frame and typing ticket; not connected |
+| `startChatHistoryItemMediaTransfer` | POST | `/v1/accounts/{a}/messages/{id}/items/{item}/media-transfers` | No connected native implementation |
+| `startFavoriteItemMediaTransfer` | POST | `/v1/accounts/{a}/favorites/{id}/items/{dataId}/media-transfers` | No connected native implementation |
+| `stickerCollections` | GET | `/v1/accounts/{a}/sticker-collections` | No connected native implementation |
+| `stickerPack` | GET | `/v1/accounts/{a}/sticker-packs/{id}` | No connected native implementation |
+| `stickerPackItem` | GET | `/v1/accounts/{a}/sticker-packs/{id}/stickers/{stickerId}` | No connected native implementation |
+| `stickerPackItems` | GET | `/v1/accounts/{a}/sticker-packs/{id}/stickers` | No connected native implementation |
+| `stickerPacks` | GET | `/v1/accounts/{a}/sticker-packs` | No connected native implementation |
+| `sync` | POST | `/v1/accounts/{a}/sync` | No connected native implementation |
+| `syncStickers` | POST | `/v1/accounts/{a}/sticker-syncs` | No connected native implementation |
+| `textStatusIcons` | GET | `/v1/accounts/{a}/profile/status/icons` | No connected native implementation |
+| `transcribeMessage` | POST | `/v1/accounts/{a}/messages/{id}/transcript` | No connected native implementation |
+| `translateMessage` | POST | `/v1/accounts/{a}/messages/{id}/translation` | No connected native implementation |
+| `unfollowOfficialAccount` | DELETE | `/v1/accounts/{a}/official-accounts/{id}` | No connected native implementation |
+| `unlikeMoment` | DELETE | `/v1/accounts/{a}/moments/{id}/like` | No connected native implementation |
+| `unpinGroupMessage` | DELETE | `/v1/accounts/{a}/groups/{id}/pins/{pin}` | No connected native implementation |
+| `unsafeMessageRaw` | GET | `/v1/accounts/{a}/unsafe/messages/{id}/raw` | No connected native implementation |
+| `unsafeProjectMessage` | POST | `/v1/accounts/{a}/unsafe/projections/messages` | No connected native implementation |
+| `unsafePushAck` | POST | `/v1/accounts/{a}/unsafe/pushes/{id}/ack` | No connected native implementation |
+| `unsafePushGet` | GET | `/v1/accounts/{a}/unsafe/pushes/{id}` | No connected native implementation |
+| `unsafePushesList` | GET | `/v1/accounts/{a}/unsafe/pushes` | No connected native implementation |
+| `unsafePushesStream` | GET | `/v1/accounts/{a}/unsafe/pushes/stream` | No connected native implementation |
+| `unsafeRpc` | POST | `/v1/accounts/{a}/unsafe/rpc` | No connected native implementation |
+| `unsafeUndoProjection` | DELETE | `/v1/accounts/{a}/unsafe/projections/{id}` | No connected native implementation |
+| `updateAccount` | PATCH | `/v1/accounts/{a}` | No connected native implementation |
+| `updateContact` | PATCH | `/v1/accounts/{a}/contacts/{id}` | No connected native implementation |
+| `updateFavoriteTags` | PATCH | `/v1/accounts/{a}/favorites/{id}` | No connected native implementation |
+| `updateGroup` | PATCH | `/v1/accounts/{a}/groups/{id}` | No connected native implementation |
+| `updateMoment` | PATCH | `/v1/accounts/{a}/moments/{id}` | No connected native implementation |
+| `updateOwnAvatar` | PUT | `/v1/accounts/{a}/profile/avatar` | No connected native implementation |
+| `updateOwnCover` | PUT | `/v1/accounts/{a}/profile/cover` | No connected native implementation |
+| `updateOwnProfile` | PATCH | `/v1/accounts/{a}/profile` | No connected native implementation |
