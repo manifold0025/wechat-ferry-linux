@@ -1,3 +1,5 @@
+https://www.bilibili.com/video/BV1nZ1ozfE51/?trackid=web_pegasus_0.router-web-pegasus-2479516-gfll4.1798644026085.901&spm_id_from=333.1007.tianma.1-1-1.click&vd_source=1395c543d72c4dc2699e3d6a9483d8f4
+
 # WeChat Ferry Linux
 
 个人微信的本机 HTTP API 和 Python 客户端。支持基础消息收发、联系人与群查询、文件和图片发送。依赖已经登录的官方 Linux 微信，不使用 OCR。
