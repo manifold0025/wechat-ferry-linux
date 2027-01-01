@@ -1,0 +1,73 @@
+{
+  "schema": "wcf-linux.offline-release/1",
+  "version": "0.5.1.dev4",
+  "repository": "manifold0025/wechat-ferry-linux",
+  "stage": "development-incomplete",
+  "goalComplete": false,
+  "publicSourcePublished": false,
+  "platform": "Linux x86-64",
+  "python": "CPython 3.14",
+  "source": {
+    "tests": 504,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "passed": 504,
+    "seconds": 48.28
+  },
+  "installedBinary": {
+    "tests": 440,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 1,
+    "passed": 439,
+    "seconds": 29.09,
+    "deselected": 54,
+    "sourceOnlyDeliveryAuditChecks": 10
+  },
+  "compiledNative": {
+    "tests": 33,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "passed": 33,
+    "seconds": 12.653
+  },
+  "pipCheckPassed": true,
+  "clientDiskSignaturesVerified": 68,
+  "realClientAcceptance": false,
+  "realClientAttachments": 0,
+  "realMessagesSent": 0,
+  "realRecallsAttempted": 0,
+  "officialClientRestarted": false,
+  "testNetworkBoundary": "Python guards: loopback HTTP only; external connect/connect_ex/getaddrinfo rejected. Not an OS network sandbox.",
+  "codecValidation": "Independent compiled synthetic ABI library; official SDK disk hash and exported names checked without loading it.",
+  "installedBinaryExclusions": "54 private custom-profile/startup fixture cases are inapplicable to the restricted public binary; 10 source-only delivery/AST checks are also omitted. All are covered in the complete source suite. A separate undistributed compiled fixture build covers 33 native ABI cases.",
+  "runtimeKnownLimitations": [
+    "Historical official-client SIGABRT root cause remains unconfirmed",
+    "Active recall remains disabled by known-live-failure profile",
+    "Real-client uncached media, all image cases and enterprise chats unverified in this release",
+    "159-operation retained goal remains incomplete"
+  ],
+  "coverage": {
+    "contractOperations": 220,
+    "implemented": 13,
+    "partial": 49,
+    "unsupported": 158,
+    "retainedGoal": 159,
+    "retainedMissing": 97
+  },
+  "contents": {
+    "pythonSource": false,
+    "javascriptSource": false,
+    "nativeSource": false,
+    "officialClientOrCodec": false,
+    "credentialsOrChats": false,
+    "taioComponents": false
+  },
+  "wheel": {
+    "name": "wechat_ferry_linux-0.5.1.dev4-cp314-cp314-linux_x86_64.whl",
+    "bytes": 3964983,
+    "sha256": "03557fa10ca9fe0df6649e4e155de456d851237f13e9e8196968ee5b2eeb2867"
+  }
+}
